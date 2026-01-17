@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>热量缺口计算器</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>热量缺口计算器</h1>
+            <button id="helpBtn" class="help-btn">帮助</button>
+        </header>
+
+        <!-- 个人信息折叠面板 -->
+        <section class="panel personal-info" id="personalInfoPanel">
+            <div class="panel-header" onclick="togglePanel('personalInfoPanel')">
+                <h2>个人信息</h2>
+                <span class="toggle-icon">▼</span>
+            </div>
+            <div class="panel-content">
+                <form id="personalInfoForm">
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="gender" value="male" required>
+                                <span>男</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="gender" value="female" required>
+                                <span>女</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="age">年龄</label>
+                        <input type="number" id="age" name="age" min="1" max="120" required>
+                        <span class="unit">岁</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="height">身高</label>
+                        <input type="number" id="height" name="height" min="50" max="300" required>
+                        <span class="unit">cm</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="weight">体重</label>
+                        <input type="number" id="weight" name="weight" min="20" max="300" step="0.1" required>
+                        <span class="unit">kg</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity">活动系数</label>
+                        <select id="activity" name="activity" required>
+                            <option value="1.2">久坐不动 (1.2)</option>
+                            <option value="1.375">轻度活动 (1.375)</option>
+                            <option value="1.55">中度活动 (1.55)</option>
+                            <option value="1.725">高度活动 (1.725)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存/更新</button>
+                </form>
+                <div id="bmrDisplay" class="bmr-display hidden">
+                    <p>基础代谢率 (BMR): <strong id="bmrValue">0</strong> kcal</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 每日记入区 -->
+        <section class="daily-log">
+            <h2>每日记入</h2>
+
+            <!-- 食物添加 -->
+            <div class="food-section">
+                <h3>添加食物</h3>
+                <div class="food-search">
+                    <input type="text" id="foodSearch" placeholder="搜索食物..." autocomplete="off">
+                    <div id="foodResults" class="food-results hidden"></div>
+                </div>
+                <div class="food-input">
+                    <input type="number" id="foodWeight" placeholder="重量" min="1" max="10000">
+                    <span class="unit">g</span>
+                    <button id="addFoodBtn" class="btn btn-secondary">添加</button>
+                </div>
+            </div>
+
+            <!-- 运动添加 -->
+            <div class="exercise-section">
+                <h3>添加运动</h3>
+                <!-- 运动输入方式切换 -->
+                <div class="exercise-tabs">
+                    <button class="tab-btn active" data-tab="manual">手动输入</button>
+                    <button class="tab-btn" data-tab="mets">METs 计算</button>
+                </div>
+
+                <!-- 手动输入 -->
+                <div id="manualExerciseInput" class="exercise-input-container active">
+                    <div class="exercise-input">
+                        <input type="text" id="exerciseName" placeholder="运动名称">
+                        <input type="number" id="exerciseCalories" placeholder="消耗卡路里" min="1" max="5000">
+                        <span class="unit">kcal</span>
+                        <button id="addExerciseBtn" class="btn btn-secondary">添加</button>
+                    </div>
+                </div>
+
+                <!-- METs 计算 -->
+                <div id="metsExerciseInput" class="exercise-input-container">
+                    <div class="mets-input">
+                        <div class="form-group">
+                            <label>选择运动</label>
+                            <select id="metsExercise" required>
+                                <option value="">请选择运动类型</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>运动时间</label>
+                            <input type="number" id="metsDuration" placeholder="分钟" min="1" max="300">
+                            <span class="unit">分钟</span>
+                        </div>
+                        <div class="mets-preview">
+                            <span class="preview-label">预估消耗:</span>
+                            <span class="preview-value" id="metsPreview">0</span>
+                            <span class="unit">kcal</span>
+                        </div>
+                        <button id="addMetsExerciseBtn" class="btn btn-secondary">添加</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 已添加项目 -->
+            <div class="added-items">
+                <div class="food-list">
+                    <h3>已添加食物</h3>
+                    <div id="foodList" class="items-list">
+                        <p class="empty">暂无食物记录</p>
+                    </div>
+                </div>
+                <div class="exercise-list">
+                    <h3>已添加运动</h3>
+                    <div id="exerciseList" class="items-list">
+                        <p class="empty">暂无运动记录</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 结果展示区 -->
+        <section class="results">
+            <h2>计算结果</h2>
+            <div class="result-item">
+                <span class="label">总摄入</span>
+                <span class="value" id="totalIntake">0</span>
+                <span class="unit">kcal</span>
+            </div>
+            <div class="result-item">
+                <span class="label">基础代谢 (BMR)</span>
+                <span class="value" id="resultBmr">0</span>
+                <span class="unit">kcal</span>
+            </div>
+            <div class="result-item">
+                <span class="label">活动系数</span>
+                <span class="value" id="resultActivity">1.2</span>
+            </div>
+            <div class="result-item">
+                <span class="label">每日总消耗 (TDEE)</span>
+                <span class="value" id="resultTdee">0</span>
+                <span class="unit">kcal</span>
+            </div>
+            <div class="result-item">
+                <span class="label">运动消耗</span>
+                <span class="value" id="totalExercise">0</span>
+                <span class="unit">kcal</span>
+            </div>
+            <div class="result-item highlight">
+                <span class="label">热量缺口</span>
+                <span class="value" id="calorieDeficit">0</span>
+                <span class="unit">kcal</span>
+            </div>
+        </section>
+
+        <!-- 清除按钮 -->
+        <div class="actions">
+            <button id="clearAllBtn" class="btn btn-danger">清除所有数据</button>
+        </div>
+    </div>
+
+    <!-- 帮助模态框 -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>帮助信息</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <section>
+                    <h3>数据来源说明</h3>
+                    <p>所有食物营养数据来源于 <strong>美国农业部食品数据中心 (USDA FoodData Central)</strong>。数据基于每100克食物的可食用部分，包括：卡路里、蛋白质、脂肪、碳水化合物。</p>
+                </section>
+                <section>
+                    <h3>计算公式</h3>
+                    <h4>1. 基础代谢率（Mifflin-St Jeor 公式）</h4>
+                    <p>男性: (10 &times; 体重kg) + (6.25 &times; 身高cm) - (5 &times; 年龄) + 5</p>
+                    <p>女性: (10 &times; 体重kg) + (6.25 &times; 身高cm) - (5 &times; 年龄) - 161</p>
+                    <h4>2. 每日总消耗（TDEE）</h4>
+                    <p>TDEE = BMR &times; 活动系数</p>
+                    <h4>3. 热量缺口</h4>
+                    <p>缺口 = TDEE - 食物总摄入 - 手动运动消耗</p>
+                </section>
+                <section>
+                    <h3>活动系数对照表</h3>
+                    <table>
+                        <tr><th>活动等级</th><th>系数</th></tr>
+                        <tr><td>久坐不动</td><td>1.2</td></tr>
+                        <tr><td>轻度活动</td><td>1.375</td></tr>
+                        <tr><td>中度活动</td><td>1.55</td></tr>
+                        <tr><td>高度活动</td><td>1.725</td></tr>
+                    </table>
+                </section>
+                <section>
+                    <h3>隐私说明</h3>
+                    <p>本应用所有数据仅存储在您的浏览器本地，不会上传到任何服务器。清除浏览器数据可完全删除所有记录。</p>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/food-data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
